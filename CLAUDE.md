@@ -10,7 +10,33 @@ the Confirmed Show API.
 - `npx nuxi prepare` — regenerates typings and the build-time JSON caches in `app/generated/`.
 - `npm run lint` / `npm run lint:fix`.
 
-Deploys happen on `git push` (Netlify), and Storyblok publish webhooks trigger rebuilds too.
+Deploys happen on `git push` (Netlify runs `npm run generate`), and Storyblok publish webhooks trigger
+rebuilds too. `vercel.json` is not used. `.env` needs `STORYBLOK_DELIVERY_API_TOKEN` (and optionally
+`STORYBLOK_REGION`, default `eu`).
+
+The README is the human-facing guide, including the full walkthrough of media uploads and how to fix
+them. Keep both files in step when something changes.
+
+## External pieces
+
+- **Confirmed** (the showtime repo, `~/code/showtime`) serves show types and shows (`DATA_SOURCES` in
+  `nuxt.config.ts`) and takes mailing list signups (`Mailinglist.vue` → `POST /api/mailinglist`, which
+  adds the person to Bento). `app/utils.js:serverUrl` points at `confirmed.show`, or at
+  `localhost:8080` when the dev server is on port 5173.
+- **Storyblok media uploads** don't go through Storyblok's asset library. Media fields (e.g. `file` on
+  the `media` blok) use the custom field plugin `confirmed-assets-uploader`, whose source is
+  `~/code/plugins-storyblok/packages/confirmed-assets-uploader/src/App.vue`. It calls
+  `POST https://confirmed.show/api/v1/<production>/upload-file?filename=…` with a "File uploads only"
+  Confirmed API key (`key_type: uploads`; read-write also works, read-only and control get a 403) (the plugin's `production` and `token` options, set in the Storyblok field schema), gets back
+  `{"upload_url", "file_url"}`, PUTs the file to the signed GCS URL, and stores
+  `{url: file_url, filetype}` in the field. Components read `blok.<field>.url` and `.filetype`; older
+  entries may be a bare URL string or use `filename` instead of `url`.
+- The Confirmed route is `api/v1/misc.py:file_upload` in the showtime repo. A change to its response
+  breaks the plugin, as it did in Sept 2026 when the body went from a bare string to JSON.
+- Deploy the plugin with `npm run uploader-deploy` from `~/code/plugins-storyblok`. Ask first, since it
+  replaces the live plugin for every editor. It needs a full-access Storyblok personal access token as
+  `STORYBLOK_PERSONAL_ACCESS_TOKEN` in that repo's `.env`: expired gives 401, restricted gives 403 "This
+  endpoint does not support this token type".
 
 ## Architecture
 
