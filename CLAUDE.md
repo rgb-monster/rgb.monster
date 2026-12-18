@@ -11,7 +11,7 @@ the Confirmed Show API.
 - `npm run lint` / `npm run lint:fix`.
 
 Deploys happen on `git push` (Netlify runs `npm run generate`), and Storyblok publish webhooks trigger
-rebuilds too. `vercel.json` is not used. `.env` (and Netlify) need `STORYBLOK_DELIVERY_API_TOKEN` (the preview
+rebuilds too. `.env` (and Netlify) need `STORYBLOK_DELIVERY_API_TOKEN` (the preview
 token) and `STORYBLOK_PUBLIC_TOKEN`; a production build throws without the public one. `STORYBLOK_REGION`
 is optional, default `eu`.
 

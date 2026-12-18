@@ -33,8 +33,6 @@ also triggers a rebuild, so content edits go live without touching the repo. Sho
 visitor's browser, so new shows in Confirmed appear without a rebuild. A new *show type* needs a rebuild,
 because its page is pre-rendered.
 
-`vercel.json` is not used by the live deploy.
-
 ## Previewing drafts in Storyblok
 
 The public pages only ever show published content, built in advance. The Storyblok editor shows drafts
