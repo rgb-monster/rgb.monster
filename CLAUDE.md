@@ -11,8 +11,17 @@ the Confirmed Show API.
 - `npm run lint` / `npm run lint:fix`.
 
 Deploys happen on `git push` (Netlify runs `npm run generate`), and Storyblok publish webhooks trigger
-rebuilds too. `vercel.json` is not used. `.env` needs `STORYBLOK_DELIVERY_API_TOKEN` (and optionally
-`STORYBLOK_REGION`, default `eu`).
+rebuilds too. `vercel.json` is not used. `.env` (and Netlify) need `STORYBLOK_DELIVERY_API_TOKEN` (the preview
+token) and `STORYBLOK_PUBLIC_TOKEN`; a production build throws without the public one. `STORYBLOK_REGION`
+is optional, default `eu`.
+
+**Storyblok tokens and previews.** Public pages fetch `published` with the public token (the
+`storyblok.accessToken` in `nuxt.config.ts`); dev overrides it with the preview token via `$development`
+and fetches `draft`. The Storyblok editor's production preview is `app/pages/_preview/[...slug].vue`:
+client-only (`routeRules`), served from `200.html` by a Netlify redirect, noindex, fetching drafts with
+`__STORYBLOK_PREVIEW_TOKEN__`, which Vite `define` inlines. `manualChunks` keeps that page out of
+`app-bundle` so the preview token stays in its own chunk; don't reference the define anywhere else.
+Netlify is on the free tier: no functions, keep the site static.
 
 The README is the human-facing guide, including the full walkthrough of media uploads and how to fix
 them. Keep both files in step when something changes.

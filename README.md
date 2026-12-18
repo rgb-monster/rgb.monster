@@ -7,9 +7,11 @@ listings come from Confirmed's public API.
 
 1. Create `.env` at the root:
     ```bash
-    STORYBLOK_DELIVERY_API_TOKEN=…   # Storyblok space → Settings → Access tokens (preview or public)
+    STORYBLOK_DELIVERY_API_TOKEN=…   # Storyblok space → Settings → Access tokens: the *preview* token
+    STORYBLOK_PUBLIC_TOKEN=…         # the same page: the *public* token; `npm run build` refuses to run without it
     STORYBLOK_REGION=eu              # optional, defaults to "eu"
     ```
+    Netlify needs the same variables under Site configuration → Environment variables.
 2. Install and run:
     ```bash
     npm install
@@ -32,6 +34,23 @@ visitor's browser, so new shows in Confirmed appear without a rebuild. A new *sh
 because its page is pre-rendered.
 
 `vercel.json` is not used by the live deploy.
+
+## Previewing drafts in Storyblok
+
+The public pages only ever show published content, built in advance. The Storyblok editor shows drafts
+through a separate page, `/_preview/<slug>`:
+
+- It's rendered in the browser and fetches the draft of the story every time it opens, so unpublished
+  pages work and a save shows up straight away. Netlify serves `200.html` for any path under
+  `/_preview/` (see `netlify.toml`).
+- It's marked noindex, in the page and with an `X-Robots-Tag` header.
+- It uses the **preview** token, which the build puts into that page's own JavaScript file only. The
+  public pages use the **public** token, which can't read drafts. Anyone who opens the preview page's
+  code can find the preview token and read drafts with it, which is acceptable for this site.
+
+In Storyblok (space settings → Visual Editor), the default preview URL is
+`https://rgb.monster/_preview/`, and the "Dev" one is `https://localhost:3000/`. On localhost every
+page shows drafts, so the dev URL needs no `/_preview/`.
 
 ## Where things come from
 

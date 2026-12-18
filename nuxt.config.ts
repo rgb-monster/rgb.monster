@@ -11,6 +11,14 @@ const DATA_SOURCES = [
     {type: "shows", url: "https://confirmed.show/api/v1/bowtie/shows.json?future_shows_limit=360"},
 ];
 
+// Two Storyblok tokens. The public one only reads published content and is safe on every page. The preview one
+// reads drafts too, so it goes into the /_preview page's own chunk and nowhere else; dev uses it throughout.
+const STORYBLOK_PUBLIC_TOKEN = process.env.STORYBLOK_PUBLIC_TOKEN;
+const STORYBLOK_PREVIEW_TOKEN = process.env.STORYBLOK_DELIVERY_API_TOKEN;
+if (process.env.NODE_ENV == "production" && !STORYBLOK_PUBLIC_TOKEN) {
+    throw new Error("STORYBLOK_PUBLIC_TOKEN is not set: the site would ship without content");
+}
+
 // A fetch() that resolves to JSON, or [] on any failure.
 const fetchJson = (url: string) =>
     `fetch('${url}', { mode: 'cors', credentials: 'same-origin' }).then(r => r.ok ? r.json() : []).catch(() => [])`;
@@ -30,7 +38,7 @@ export default defineNuxtConfig({
     },
 
     storyblok: {
-        accessToken: process.env.STORYBLOK_DELIVERY_API_TOKEN,
+        accessToken: STORYBLOK_PUBLIC_TOKEN,
         apiOptions: {
             region: process.env.STORYBLOK_REGION || "eu",
         },
@@ -109,6 +117,17 @@ export default defineNuxtConfig({
 
     ssr: true,
 
+    routeRules: {
+        // Rendered in the browser from drafts; Netlify serves 200.html for it (see netlify.toml)
+        "/_preview/**": {ssr: false},
+    },
+
+    $development: {
+        storyblok: {
+            accessToken: STORYBLOK_PREVIEW_TOKEN,
+        },
+    },
+
     devServer: {
         https: {
             key: "./.cert/dev.pem",
@@ -117,6 +136,9 @@ export default defineNuxtConfig({
     },
 
     vite: {
+        define: {
+            __STORYBLOK_PREVIEW_TOKEN__: JSON.stringify(STORYBLOK_PREVIEW_TOKEN || ""),
+        },
         plugins: [
             mkcert({
                 savePath: "./.cert",
@@ -127,7 +149,8 @@ export default defineNuxtConfig({
             rollupOptions: {
                 output: {
                     manualChunks(id) {
-                        if (id.includes("/app/")) {
+                        // the preview page stays in a chunk of its own, as it carries the preview token
+                        if (id.includes("/app/") && !id.includes("/app/pages/_preview/")) {
                             return "app-bundle";
                         }
                     },
